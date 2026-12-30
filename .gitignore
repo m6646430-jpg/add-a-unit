@@ -1,0 +1,5 @@
+reports/
+official/
+__pycache__/
+.env
+*.pyc

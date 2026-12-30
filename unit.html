@@ -1,0 +1,51 @@
+<!doctype html><html><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Can I add a unit?</title>
+<style>
+*{box-sizing:border-box}body{margin:0;background:#0b1020;color:#e8ecf5;font:15px/1.5 -apple-system,Helvetica,Arial,sans-serif}
+main{max-width:860px;margin:0 auto;padding:20px 18px 40px}h1{margin:0;font-size:28px}h1 span{color:#f6c453}.sub{color:#9aa6c0;font-size:13.5px;margin:4px 0 14px}
+form{display:flex;gap:8px;flex-wrap:wrap}input[type=text]{flex:1 1 240px;min-width:0;background:#131a2e;border:1px solid #2a3558;border-radius:10px;padding:11px 12px;color:#fff;font-size:15px}
+button{background:#f6c453;border:0;border-radius:10px;padding:11px 18px;font-weight:800;font-size:15px;cursor:pointer}button:disabled{opacity:.5}
+label.h{font-size:12.5px;color:#9aa6c0;display:block;margin-top:8px}
+.agents{display:flex;gap:8px;margin:16px 0 12px}.a{flex:1;background:#131a2e;border:1px solid #232c47;border-radius:12px;padding:10px 6px;text-align:center;opacity:.55;transition:.2s}
+.a.work{opacity:1;border-color:#f6c453;box-shadow:0 0 0 3px #f6c45333}.a.done{opacity:1;border-color:#3fbf7f}.a .e{font-size:24px}.a .n{font-weight:700;font-size:13.5px}.a .s{font-size:11.5px;color:#9aa6c0;min-height:16px}
+.card{background:#131a2e;border:1px solid #232c47;border-radius:12px;padding:13px 16px;margin-bottom:10px;animation:in .35s}@keyframes in{from{opacity:0;transform:translateY(6px)}}
+.card h3{margin:0 0 8px;font-size:12px;letter-spacing:.08em;color:#9aa6c0;text-transform:uppercase}
+.facts{display:flex;gap:8px;flex-wrap:wrap}.f{background:#0e1426;border:1px solid #232c47;border-radius:10px;padding:7px 12px;font-size:12.5px;color:#9aa6c0}.f b{display:block;font-size:19px;color:#fff}
+.ans{font-size:19px;font-weight:700;line-height:1.4}.ok{border-color:#3fbf7f}.alert{border-color:#e0566a;background:#2a1219}.warn{border-color:#e0a23a}
+ul{margin:0;padding-left:18px}li{margin:5px 0}.c{display:inline-block;font-size:11.5px;color:#f6c453;border:1px solid #5b4a1c;border-radius:20px;padding:0 8px;margin-left:4px;text-decoration:none;white-space:nowrap}
+.foot{color:#9aa6c0;font-size:12.5px;margin-top:8px}.disc{color:#9aa6c0;font-size:12.5px;margin-top:14px}
+</style></head><body><main>
+<h1>Can I add a <span>unit</span> to this house?</h1>
+<div class="sub">For real estate agents. Windsor, Ontario. Reads the city's own map and the official zoning by-law. Information only, not legal or planning advice.</div>
+<form id="f"><input type="text" id="addr" placeholder="Address, e.g. 123 MAIN ST" aria-label="Address"><input type="text" id="q" value="Can my buyer add a basement suite and a backyard home here?" aria-label="Buyer's question"><button id="go">Check</button></form>
+<label class="h"><input type="checkbox" id="hide" checked> Hide the house number on screen (for recording)</label>
+<div class="agents"><div class="a" id="map"><div class="e">🗺️</div><div class="n">City map</div><div class="s">finds the lot</div></div><div class="a" id="bylaw"><div class="e">📜</div><div class="n">By-law</div><div class="s">pulls the rules</div></div><div class="a" id="analyst"><div class="e">🧠</div><div class="n">Analyst AI</div><div class="s">answers the buyer</div></div><div class="a" id="checker"><div class="e">🧐</div><div class="n">Checker AI</div><div class="s">checks every source</div></div></div>
+<div id="out"></div>
+<div class="disc">A matching quote proves the words are in the by-law. It does not prove the plan will be approved. Confirm with the City of Windsor before spending money.</div>
+</main>
+<script>
+const $=id=>document.getElementById(id), esc=s=>String(s).replace(/[&<>]/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;"}[c]));
+const mask=s=>$("hide").checked?String(s).replace(/\b\d{2,5}(?=\s+[A-Za-z])/g,"••••"):String(s);
+function set(id,cls,txt){const el=$(id);el.className="a "+cls;if(txt)el.querySelector(".s").textContent=txt}
+const add=(h,b,c="")=>$("out").insertAdjacentHTML("beforeend",`<div class="card ${c}"><h3>${h}</h3>${b}</div>`);
+let pdf="";
+const pts=a=>"<ul>"+(a||[]).map(p=>`<li>${esc(mask(p.point))} <a class="c" target="_blank" href="${pdf}#page=${p.page}">s.${esc(p.section)} · page ${p.page}</a></li>`).join("")+"</ul>";
+const lst=a=>"<ul>"+(a||[]).map(x=>`<li>${esc(mask(x))}</li>`).join("")+"</ul>";
+$("f").onsubmit=ev=>{ev.preventDefault(); let a=$("addr").value.trim(); if(!a)return; if(a.includes("•")&&$("addr").dataset.real)a=$("addr").dataset.real;
+  $("go").disabled=true; $("out").innerHTML=""; ["map","bylaw","analyst","checker"].forEach(x=>set(x,"","waiting"));
+  $("addr").dataset.real=a; if($("hide").checked)$("addr").value=mask(a);
+  const es=new EventSource("/run?address="+encodeURIComponent(a)+"&q="+encodeURIComponent($("q").value));
+  const end=()=>{es.close();$("go").disabled=false};
+  es.onmessage=m=>{const e=JSON.parse(m.data);
+    if(e.state==="working"){set(e.agent,"work",e.round>1?"round "+e.round+"…":"working…");return}
+    if(e.agent==="map"){set("map","done","found");add("1 · The lot, from the city's map",`<div class="facts"><div class="f"><b>${esc(e.zones.join(", ")||"none")}</b>zone</div><div class="f"><b>${e.area} m²</b>lot area</div><div class="f"><b>${e.buildings.length}</b>building${e.buildings.length==1?"":"s"} on the map</div><div class="f"><b>${e.exceptions}</b>site exceptions</div><div class="f"><b>${e.heritage}</b>heritage flags</div><div class="f"><b>${e.coa}</b>past variance files</div></div><div class="foot">${esc(mask(e.address))} · map shapes are not a survey</div>`)}
+    if(e.agent==="bylaw"){pdf=e.pdf;set("bylaw","done",e.matched+" quotes");add("2 · The rules, from the official by-law PDF",e.supported?`<div class="facts"><div class="f"><b>${e.matched}</b>rule quotes matched word for word</div><div class="f"><b>${e.withheld}</b>withheld (quote not found)</div></div><div class="foot">No AI in steps 1 and 2. They are plain code reading city data.</div>`:"This zone is not one the checker reads yet. Ask the city.",e.supported?"":"warn")}
+    if(e.agent==="analyst"){set("analyst","done","draft "+e.round)}
+    if(e.agent==="checker"){set("checker","done",e.score+"/10 · "+e.cites_ok+"/"+e.cites+" sources");if(!e.passed)add("Checker sent it back",esc(e.problem),"alert")}
+    if(e.state==="final"){const A=e.answer||{};
+      add("3 · Answer for the buyer"+(e.passed?"":" — NOT PASSED BY THE CHECKER"),`<div class="ans">${esc(mask(A.short_answer||""))}</div>`,e.passed?"ok":"alert");
+      add("Confirmed by the by-law",pts(A.confirmed)); add("Watch out",pts(A.watch_out),"warn"); add("Not known yet",lst(A.not_known)); add("Ask the city these questions",lst(A.ask_city));
+      add("Run",`<div class="foot" style="margin:0">${e.rounds} round(s) · ${e.seconds} s · $${e.cost} · every source link opens the by-law PDF at that page</div>`); end()}
+    if(e.state==="error"){add("Could not check this address",esc(e.text),"alert");end()}};
+  es.onerror=end;
+};
+</script></body></html>
